@@ -93,6 +93,18 @@ for (dirpath, dirnames, filenames) in os.walk(sourceTexturesFolder):
 			textureConfigs.append(textureCfg)
 			
 			
+# Validate every required parent before importing textures or creating assets.
+parents = {}
+for textureCfg in textureConfigs:
+	name = textureCfgToBaseMaterial(textureCfg)
+	if name not in parents:
+		path = '/Game/BaseMaterials/StalkerMaterials/Instances/' + name + '.' + name
+		parent = unreal.EditorAssetLibrary.load_asset(path)
+		if parent is None:
+			raise RuntimeError('Missing parent material: ' + path)
+		parents[name] = parent
+
+
 for textureCfg in textureConfigs:
 	print sourceTexturesFolder + '\\' + textureCfg.texture + '.png'
 	
@@ -133,7 +145,7 @@ for textureCfg in textureConfigs:
 	
 	# set parent
 	baseMaterialName = textureCfgToBaseMaterial(textureCfg)
-	parent = unreal.EditorAssetLibrary.load_asset('/Game/Base/Instances/' + baseMaterialName + '.' + baseMaterialName)
+	parent = parents[baseMaterialName]
 	asset = unreal.EditorAssetLibrary.load_asset(outputMaterialsFolder + '/' + textureCfg.texture + '_Mat' + '.' + textureCfg.texture[textureCfg.texture.rfind('\\') + 1:] + '_Mat')
 	unreal.MaterialEditingLibrary.set_material_instance_parent(asset, parent)
 	
